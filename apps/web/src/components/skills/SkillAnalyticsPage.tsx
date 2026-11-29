@@ -1,3 +1,4 @@
+import { T, Var, msg, useGT, useMessages } from "gt-react";
 import { EnvironmentId, type SkillAnalyticsWindowDays } from "@t3tools/contracts";
 import { connectionCatalogDisplayUrl } from "@t3tools/client-runtime/connection";
 import { BoxIcon, MonitorIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
@@ -13,18 +14,19 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { WINDOW_OPTIONS } from "../usage/usageShortcuts";
 
-const PERIODS = [...WINDOW_OPTIONS, { days: 0, label: "All time" }] as const;
+const PERIODS = [...WINDOW_OPTIONS, { days: 0, label: msg("All time") }] as const;
 
 type Summary = ReturnType<typeof mergeSkillAnalytics>;
 
 function SkillTable({ skills }: { skills: Summary["skills"] }) {
+  const gt = useGT();
   const max = skills[0]?.reads ?? 0;
   return (
     <div
       className="overflow-x-auto rounded-xl border outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       tabIndex={0}
       role="region"
-      aria-label="Skills breakdown table"
+      aria-label={gt("Skills breakdown table")}
     >
       <table className="w-full min-w-[39rem] table-fixed text-left text-xs">
         <colgroup>
@@ -37,19 +39,19 @@ function SkillTable({ skills }: { skills: Summary["skills"] }) {
         <thead className="bg-muted/45 text-muted-foreground">
           <tr>
             <th scope="col" className="px-3 py-2.5 font-medium">
-              Skill
+              <T>Skill</T>
             </th>
             <th scope="col" className="px-3 py-2.5 font-medium">
-              Path
+              <T>Path</T>
             </th>
             <th scope="col" className="px-3 py-2.5 text-right font-medium">
-              Requests
+              <T>Requests</T>
             </th>
             <th scope="col" className="px-3 py-2.5 text-right font-medium">
-              Reads
+              <T>Reads</T>
             </th>
             <th scope="col" className="px-3 py-2.5 text-right font-medium">
-              From subagents
+              <T>From subagents</T>
             </th>
           </tr>
         </thead>
@@ -88,6 +90,8 @@ function SkillTable({ skills }: { skills: Summary["skills"] }) {
 }
 
 export function SkillAnalyticsPage() {
+  const gt = useGT();
+  const m = useMessages();
   const [selection, setSelection] = useState<EnvironmentId | null>(null);
   const [days, setDays] = useState<SkillAnalyticsWindowDays>(30);
   const [query, setQuery] = useState("");
@@ -123,11 +127,11 @@ export function SkillAnalyticsPage() {
     ]),
   );
   const environmentOptions = [
-    { value: "", label: "All environments" },
+    { value: "", label: gt("All environments") },
     ...Array.from(environmentLabels, ([value, label]) => ({ value, label })),
   ];
   if (selection !== null && !presentations.has(selection)) {
-    environmentOptions.push({ value: selection, label: "Removed environment" });
+    environmentOptions.push({ value: selection, label: gt("Removed environment") });
   }
   const selectPeriod = (value: string | null | undefined) => {
     const period = PERIODS.find((option) => String(option.days) === value);
@@ -135,10 +139,12 @@ export function SkillAnalyticsPage() {
   };
 
   return (
-    <AppRouteModal label="Skill analytics">
+    <AppRouteModal label={gt("Skill analytics")}>
       <header className="@container/skills-header flex min-h-12 shrink-0 items-center gap-1 border-b ps-4 pe-2 sm:ps-5">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <h1 className="shrink-0 text-sm font-medium">Skills</h1>
+          <h1 className="shrink-0 text-sm font-medium">
+            <T>Skills</T>
+          </h1>
           <span aria-hidden className="text-muted-foreground">
             /
           </span>
@@ -149,7 +155,7 @@ export function SkillAnalyticsPage() {
               onValueChange={(value) => setSelection(value ? EnvironmentId.make(value) : null)}
             >
               <SelectTrigger
-                aria-label="Environment"
+                aria-label={gt("Environment")}
                 variant="ghost"
                 size="compact"
                 className="max-w-full"
@@ -168,31 +174,34 @@ export function SkillAnalyticsPage() {
         </div>
         <div className="hidden shrink-0 @2xl/skills-header:block">
           <ToggleGroup
-            aria-label="Time period"
+            aria-label={gt("Time period")}
             variant="segmented"
             value={[String(days)]}
             onValueChange={(values) => selectPeriod(values[0])}
           >
             {PERIODS.map(({ days, label }) => (
               <Toggle key={days} value={String(days)}>
-                {label}
+                {m(label)}
               </Toggle>
             ))}
           </ToggleGroup>
         </div>
         <div className="shrink-0 @2xl/skills-header:hidden">
           <Select
-            items={PERIODS.map((period) => ({ value: String(period.days), label: period.label }))}
+            items={PERIODS.map((period) => ({
+              value: String(period.days),
+              label: m(period.label),
+            }))}
             value={String(days)}
             onValueChange={selectPeriod}
           >
-            <SelectTrigger aria-label="Time period" variant="ghost" size="compact">
+            <SelectTrigger aria-label={gt("Time period")} variant="ghost" size="compact">
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>
               {PERIODS.map(({ days, label }) => (
                 <SelectItem key={days} value={String(days)}>
-                  {label}
+                  {m(label)}
                 </SelectItem>
               ))}
             </SelectPopup>
@@ -201,8 +210,8 @@ export function SkillAnalyticsPage() {
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Refresh skill analytics"
-          title="Refresh skill analytics"
+          aria-label={gt("Refresh skill analytics")}
+          title={gt("Refresh skill analytics")}
           disabled={!environments.some((entry) => entry.query !== undefined)}
           onClick={refresh}
         >
@@ -214,29 +223,45 @@ export function SkillAnalyticsPage() {
         <WorkspacePageContainer width="wide">
           {hasResults && environmentReads.size < environments.length ? (
             <p role="status" className="text-xs text-muted-foreground">
-              Showing data from {environmentReads.size} of {environments.length} environments.
+              <T>
+                <T>Showing data from</T>
+                <Var>{environmentReads.size}</Var>
+                <T>of</T>
+                <Var>{environments.length}</Var>
+                <T>environments.</T>
+              </T>
             </p>
           ) : null}
           {hasResults ? (
             <dl className="grid grid-cols-3 gap-3 rounded-xl border bg-card p-3 sm:gap-6 sm:p-5">
               <div>
-                <dt className="text-xs text-muted-foreground">Recorded skill reads</dt>
+                <dt className="text-xs text-muted-foreground">
+                  <T>Recorded skill reads</T>
+                </dt>
                 <dd className="text-2xl font-semibold tabular-nums">
                   {summary.reads.toLocaleString()}
                 </dd>
                 <dd className="text-xs text-muted-foreground">
-                  {summary.skills.filter((row) => row.reads > 0).length.toLocaleString()} different
-                  skills read
+                  <T>
+                    <Var>
+                      {summary.skills.filter((row) => row.reads > 0).length.toLocaleString()}
+                    </Var>
+                    <T>different skills read</T>
+                  </T>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">User requests</dt>
+                <dt className="text-xs text-muted-foreground">
+                  <T>User requests</T>
+                </dt>
                 <dd className="text-2xl font-semibold tabular-nums">
                   {summary.requests.toLocaleString()}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Chats with reads</dt>
+                <dt className="text-xs text-muted-foreground">
+                  <T>Chats with reads</T>
+                </dt>
                 <dd className="text-2xl font-semibold tabular-nums">
                   {summary.chatsWithReads.toLocaleString()}
                 </dd>
@@ -244,7 +269,7 @@ export function SkillAnalyticsPage() {
             </dl>
           ) : null}
           {environments.length > 0 ? (
-            <ul aria-label="Reads by environment" className="grid gap-2 sm:grid-cols-2">
+            <ul aria-label={gt("Reads by environment")} className="grid gap-2 sm:grid-cols-2">
               {environments.map(({ id, status }) => {
                 const label = environmentLabels.get(id);
                 const reads = environmentReads.get(id);
@@ -268,7 +293,12 @@ export function SkillAnalyticsPage() {
                       )}
                       {reads !== undefined ? (
                         <span className="shrink-0 text-muted-foreground tabular-nums">
-                          <b className="text-foreground">{reads.toLocaleString()}</b> reads
+                          <T>
+                            <b className="text-foreground">
+                              <Var>{reads.toLocaleString()}</Var>
+                            </b>
+                            <T>reads</T>
+                          </T>
                         </span>
                       ) : null}
                     </div>
@@ -292,22 +322,22 @@ export function SkillAnalyticsPage() {
           ) : (
             <p role="status" className="text-sm text-muted-foreground">
               {selection === null
-                ? "Connect an environment to see skill statistics."
-                : "This environment was removed."}
+                ? gt("Connect an environment to see skill statistics.")
+                : gt("This environment was removed.")}
             </p>
           )}
           {hasResults ? (
             <section aria-labelledby="skills-breakdown" className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="skills-breakdown" className="text-sm font-medium">
-                  Skills breakdown
+                  <T>Skills breakdown</T>
                 </h2>
                 <div className="w-full sm:w-52">
                   <InputGroup>
                     <InputGroupInput
                       type="search"
-                      aria-label="Search skills by name or path"
-                      placeholder="Search skills…"
+                      aria-label={gt("Search skills by name or path")}
+                      placeholder={gt("Search skills…")}
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}
                     />
@@ -325,18 +355,20 @@ export function SkillAnalyticsPage() {
                   className="rounded-xl border py-6 text-center text-sm text-muted-foreground"
                 >
                   {search
-                    ? "No skills match your search."
-                    : "No recorded skill activity in this period."}
+                    ? gt("No skills match your search.")
+                    : gt("No recorded skill activity in this period.")}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                Reads count observed successful instruction reads, including repeats and reads from
-                subagents. Requests count user requests separately.
+                <T>
+                  Reads count observed successful instruction reads, including repeats and reads
+                  from subagents. Requests count user requests separately.
+                </T>
               </p>
             </section>
           ) : loading ? (
             <p role="status" className="text-sm text-muted-foreground">
-              Loading skill analytics…
+              <T>Loading skill analytics…</T>
             </p>
           ) : null}
         </WorkspacePageContainer>

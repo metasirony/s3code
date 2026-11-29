@@ -1,3 +1,4 @@
+import { T, Var, msg, useGT, useMessages } from "gt-react";
 import {
   AuthOrchestrationReadScope,
   type ScopedThreadRef,
@@ -20,9 +21,9 @@ import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 
 const PERIODS = [
-  { value: "all", label: "Entire chat" },
-  { value: "latest", label: "Latest turn" },
-  { value: "earlier", label: "Before latest turn" },
+  { value: "all", label: msg("Entire chat") },
+  { value: "latest", label: msg("Latest turn") },
+  { value: "earlier", label: msg("Before latest turn") },
 ] as const;
 type Period = (typeof PERIODS)[number]["value"];
 const PAGE_SIZE = 10;
@@ -49,13 +50,16 @@ function periodReads(counts: ReturnType<typeof readCounts>, period: Period) {
 function LatestReads({ count }: { count: number }) {
   return (
     <span className="font-medium text-muted-foreground tabular-nums">
-      <span className="sr-only">Reads in the latest turn </span>
+      <span className="sr-only">
+        <T>Reads in the latest turn</T>{" "}
+      </span>
       {count > 0 ? `+${count}` : 0}
     </span>
   );
 }
 
 function SkillRows({ skills, period }: { skills: SkillAnalyticsActor["skills"]; period: Period }) {
+  const gt = useGT();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const pager = useRef<HTMLButtonElement>(null);
   const rows = skills
@@ -85,8 +89,8 @@ function SkillRows({ skills, period }: { skills: SkillAnalyticsActor["skills"]; 
     return (
       <p className="py-3 text-xs text-muted-foreground">
         {period === "latest"
-          ? "No skill activity in the latest turn."
-          : "No skill activity in this period."}
+          ? gt("No skill activity in the latest turn.")
+          : gt("No skill activity in this period.")}
       </p>
     );
   }
@@ -103,17 +107,23 @@ function SkillRows({ skills, period }: { skills: SkillAnalyticsActor["skills"]; 
         <thead>
           <tr className="text-muted-foreground">
             <th scope="col" className="py-1 text-left font-normal">
-              Skill
+              <T>Skill</T>
             </th>
             <th scope="col" className="text-right font-normal">
-              <span className="sr-only">Requests</span>
-              <span aria-hidden>Req.</span>
+              <span className="sr-only">
+                <T>Requests</T>
+              </span>
+              <span aria-hidden>
+                <T>Req.</T>
+              </span>
             </th>
             <th scope="col" className="text-right font-normal">
-              Reads
+              <T>Reads</T>
             </th>
             <th scope="col" className="text-right font-normal">
-              <span className="sr-only">Latest turn</span>
+              <span className="sr-only">
+                <T>Latest turn</T>
+              </span>
               <span aria-hidden>Δ</span>
             </th>
           </tr>
@@ -138,10 +148,10 @@ function SkillRows({ skills, period }: { skills: SkillAnalyticsActor["skills"]; 
                           <span className="shrink-0 rounded bg-accent px-1 text-2xs font-medium text-accent-foreground" />
                         }
                       >
-                        New
+                        <T>New</T>
                       </TooltipTrigger>
                       <TooltipPopup>
-                        First recorded read by this agent in the latest turn
+                        <T>First recorded read by this agent in the latest turn</T>
                       </TooltipPopup>
                     </Tooltip>
                   ) : null}
@@ -166,11 +176,11 @@ function SkillRows({ skills, period }: { skills: SkillAnalyticsActor["skills"]; 
           >
             {remaining > 0 ? (
               <>
-                Show more
+                <T>Show more</T>
                 <span className="tabular-nums">({remaining})</span>
               </>
             ) : (
-              "Show less"
+              gt("Show less")
             )}
           </Button>
           {remaining > 0 && limit > PAGE_SIZE ? (
@@ -182,7 +192,7 @@ function SkillRows({ skills, period }: { skills: SkillAnalyticsActor["skills"]; 
                 setLimit(PAGE_SIZE);
               }}
             >
-              Show less
+              <T>Show less</T>
             </Button>
           ) : null}
         </div>
@@ -200,6 +210,7 @@ function SubagentSkills({
   actor: SkillAnalyticsActor;
   period: Period;
 }) {
+  const gt = useGT();
   const [open, setOpen] = useState(false);
   const counts = readCounts([actor]);
   return (
@@ -223,8 +234,8 @@ function SubagentSkills({
           }
           size="icon-xs"
           variant="ghost-muted"
-          aria-label={`Open subagent ${actor.title}`}
-          title={`Open subagent ${actor.title}`}
+          aria-label={gt("Open subagent {title}", { title: actor.title })}
+          title={gt("Open subagent {title}", { title: actor.title })}
         >
           <ArrowUpRightIcon />
         </Button>
@@ -252,8 +263,18 @@ function Subagents({
   return (
     <div className="mt-2 border-t border-border/65 pt-1">
       <ThreadDetailsControl aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="min-w-0 flex-1 truncate">Subagents · {actors.length}</span>
-        <span className="tabular-nums">{periodReads(counts, period)} reads</span>
+        <span className="min-w-0 flex-1 truncate">
+          <T>
+            <T>Subagents ·</T>
+            <Var>{actors.length}</Var>
+          </T>
+        </span>
+        <span className="tabular-nums">
+          <T>
+            <Var>{periodReads(counts, period)}</Var>
+            <T>reads</T>
+          </T>
+        </span>
         {period !== "earlier" ? <LatestReads count={counts.latestReads} /> : null}
         <ChevronDownIcon className={cn("size-3 text-muted-foreground", open && "rotate-180")} />
       </ThreadDetailsControl>
@@ -276,6 +297,8 @@ export function ThreadDetailsSkills({
   threadId,
   ownOnly,
 }: ScopedThreadRef & { ownOnly: boolean }) {
+  const gt = useGT();
+  const m = useMessages();
   const [open, setOpen] = useState(false);
   const [period, setPeriod] = useState<Period>("all");
   const canRead = useEnvironmentScope(environmentId, AuthOrchestrationReadScope);
@@ -297,16 +320,20 @@ export function ThreadDetailsSkills({
   return (
     <ThreadDetailsSection
       headingId="thread-details-skills-heading"
-      title="Skills"
+      title={gt("Skills")}
       showHeading={false}
     >
       <ThreadDetailsControl aria-expanded={open} onClick={() => setOpen(!open)}>
         <BoxIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-        <span className="flex-1">Skills</span>
+        <span className="flex-1">
+          <T>Skills</T>
+        </span>
         {data && !query.error && canRead ? (
           <>
             <span className="tabular-nums">
-              <span className="sr-only">Total recorded reads </span>
+              <span className="sr-only">
+                <T>Total recorded reads</T>{" "}
+              </span>
               {total.reads}
             </span>
             <LatestReads count={total.latestReads} />
@@ -318,23 +345,26 @@ export function ThreadDetailsSkills({
         <div data-thread-details-skills-body className="space-y-2 px-2.5 pb-1 pt-1">
           {!canRead || query.error ? (
             <div className="text-xs text-muted-foreground">
-              <p role="status">{query.error ?? "Skill statistics are unavailable."}</p>
+              <p role="status">{query.error ?? gt("Skill statistics are unavailable.")}</p>
               {canRead ? (
                 <Button size="xs" variant="ghost-muted" onClick={query.refresh}>
-                  Retry
+                  <T>Retry</T>
                 </Button>
               ) : null}
             </div>
           ) : data === null ? (
             <p role="status" className="text-xs text-muted-foreground">
-              Loading skills…
+              <T>Loading skills…</T>
             </p>
           ) : (
             <>
               {!ownOnly && others.length > 0 ? (
                 <p className="text-2xs text-muted-foreground tabular-nums">
-                  Total {total.reads} · main {ownCounts.reads} · subagents{" "}
-                  {total.reads - ownCounts.reads}
+                  <T>
+                    <T>Total</T>
+                    <Var>{total.reads}</Var> · main <Var>{ownCounts.reads}</Var> · subagents{" "}
+                    <Var>{total.reads - ownCounts.reads}</Var>
+                  </T>
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center justify-between gap-y-1">
@@ -342,37 +372,45 @@ export function ThreadDetailsSkills({
                   <span className="text-base font-semibold tabular-nums">
                     {periodReads(ownCounts, period)}
                   </span>
-                  <span className="text-xs text-muted-foreground">own reads</span>
+                  <span className="text-xs text-muted-foreground">
+                    <T>own reads</T>
+                  </span>
                   {period === "all" ? <LatestReads count={ownCounts.latestReads} /> : null}
                 </div>
                 <Select
-                  items={PERIODS}
+                  items={PERIODS.map((option) => ({ ...option, label: m(option.label) }))}
                   value={period}
                   onValueChange={(value) => {
                     if (value !== null) setPeriod(value);
                   }}
                 >
-                  <SelectTrigger variant="ghost" size="xs" aria-label="Skill statistics period">
+                  <SelectTrigger
+                    variant="ghost"
+                    size="xs"
+                    aria-label={gt("Skill statistics period")}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectPopup>
                     {PERIODS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                        {m(option.label)}
                       </SelectItem>
                     ))}
                   </SelectPopup>
                 </Select>
               </div>
               {!ownOnly ? (
-                <h4 className="text-2xs font-medium text-muted-foreground">Main agent</h4>
+                <h4 className="text-2xs font-medium text-muted-foreground">
+                  <T>Main agent</T>
+                </h4>
               ) : null}
               <SkillRows key={period} skills={self?.skills ?? NO_SKILLS} period={period} />
               {others.length > 0 ? (
                 <Subagents environmentId={environmentId} actors={others} period={period} />
               ) : null}
               <p className="text-2xs text-muted-foreground">
-                Reads count observed successful instruction reads, including repeats.
+                <T>Reads count observed successful instruction reads, including repeats.</T>
               </p>
             </>
           )}
