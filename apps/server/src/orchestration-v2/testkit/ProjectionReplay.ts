@@ -120,8 +120,13 @@ export const layer: Layer.Layer<
           yield* sql`DELETE FROM orchestration_v2_projection_run_attempts`;
           yield* sql`DELETE FROM orchestration_v2_projection_runs`;
           yield* sql`DELETE FROM orchestration_v2_projection_threads`;
-          yield* sql`DELETE FROM orchestration_v2_skill_invocation_credits`;
-          yield* sql`DELETE FROM orchestration_v2_skill_invocations`;
+          // Pinned migration fixtures can predate the Skills tables.
+          const skillTables = yield* sql<{ readonly name: string }>`
+            SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN (
+              'orchestration_v2_skill_invocation_credits', 'orchestration_v2_skill_invocations'
+            ) ORDER BY name
+          `;
+          for (const table of skillTables) yield* sql`DELETE FROM ${sql(table.name)}`;
           yield* sql`DELETE FROM orchestration_v2_turn_item_positions`;
 
           const pageSize = 500;
